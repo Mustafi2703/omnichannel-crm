@@ -24,7 +24,7 @@ export async function GET(req: Request) {
       prisma.task.findMany({
         where,
         include: {
-          lead: { include: { contact: true } },
+          lead: { select: { id: true, title: true, contact: { select: { displayName: true } } } },
           contact: true,
           conversation: true,
           assignee: { select: { id: true, name: true } },

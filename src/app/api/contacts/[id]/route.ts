@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole, requireSession } from "@/lib/auth";
+import { leadScope } from "@/lib/lead-access";
 import { audit } from "@/lib/audit";
 import { contactInputSchema, fromApiError, idSchema } from "@/lib/api";
 
 type Context = { params: Promise<{ id: string }> };
 export async function GET(req: Request, ctx: Context) {
-  try { const session = await requireSession(); const id = idSchema.parse((await ctx.params).id); const contact = await prisma.contact.findFirst({ where: { id, tenantId: session.tenantId }, include: { identities: true, leads: { include: { stage: true } }, conversations: true, tasks: true, owner: { select: { id: true, name: true } } } }); if (!contact) return NextResponse.json({ error: { code: "NOT_FOUND", message: "Contact not found" } }, { status: 404 }); if (new URL(req.url).searchParams.get("export") === "kvkk") { await audit({ tenantId: session.tenantId, actorUserId: session.id, action: "export", entityType: "contact", entityId: id }); return NextResponse.json({ export: contact }, { headers: { "Content-Disposition": `attachment; filename=contact-${id}.json` } }); } return NextResponse.json({ contact }); } catch (error) { return fromApiError(error); }
+  try { const session = await requireSession(); const id = idSchema.parse((await ctx.params).id); const contact = await prisma.contact.findFirst({ where: { id, tenantId: session.tenantId }, include: { identities: true, leads: { where: leadScope(session), include: { stage: true } }, conversations: true, tasks: true, owner: { select: { id: true, name: true } } } }); if (!contact) return NextResponse.json({ error: { code: "NOT_FOUND", message: "Contact not found" } }, { status: 404 }); if (new URL(req.url).searchParams.get("export") === "kvkk") { await audit({ tenantId: session.tenantId, actorUserId: session.id, action: "export", entityType: "contact", entityId: id }); return NextResponse.json({ export: contact }, { headers: { "Content-Disposition": `attachment; filename=contact-${id}.json` } }); } return NextResponse.json({ contact }); } catch (error) { return fromApiError(error); }
 }
 export async function PATCH(req: Request, ctx: Context) {
   try {

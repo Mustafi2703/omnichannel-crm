@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/auth";
+import { leadScope } from "@/lib/lead-access";
 import { audit } from "@/lib/audit";
 import { contactInputSchema, fromApiError, paginationSchema } from "@/lib/api";
 
@@ -12,7 +13,7 @@ export async function GET(req: Request) {
     const q = (query.get("q") || "").trim();
     const where = { tenantId: session.tenantId, OR: q ? ["displayName", "companyName", "email", "phone"].map((field) => ({ [field]: { contains: q, mode: "insensitive" as const } })) : undefined };
     const [contacts, total] = await prisma.$transaction([
-      prisma.contact.findMany({ where, include: { _count: { select: { leads: true, conversations: true } }, owner: { select: { id: true, name: true } } }, orderBy: { updatedAt: "desc" }, skip: (page - 1) * pageSize, take: pageSize }),
+      prisma.contact.findMany({ where, include: { _count: { select: { leads: { where: leadScope(session) }, conversations: true } }, owner: { select: { id: true, name: true } } }, orderBy: { updatedAt: "desc" }, skip: (page - 1) * pageSize, take: pageSize }),
       prisma.contact.count({ where }),
     ]);
     return NextResponse.json({ contacts, pagination: { page, pageSize, total } });

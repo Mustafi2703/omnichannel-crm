@@ -91,7 +91,7 @@ export async function requireSession(options?: { allowPasswordChange?: boolean }
   if (!read) throw new Error("UNAUTHORIZED");
   const user = await prisma.user.findFirst({
     where: { id: read.session.id, tenantId: read.session.tenantId, isActive: true },
-    select: { mustChangePassword: true, passwordChangedAt: true },
+    select: { role: true, mustChangePassword: true, passwordChangedAt: true },
   });
   if (!user) throw new Error("UNAUTHORIZED");
   if (user.passwordChangedAt && read.iat * 1000 + 2000 < user.passwordChangedAt.getTime()) {
@@ -100,7 +100,8 @@ export async function requireSession(options?: { allowPasswordChange?: boolean }
   if (user.mustChangePassword && !options?.allowPasswordChange) {
     throw new Error("PASSWORD_CHANGE_REQUIRED");
   }
-  return read.session;
+  // The token keeps the role from sign-in for up to 7 days; the database has the current one.
+  return { ...read.session, role: user.role };
 }
 
 export async function requireRole(...roles: Role[]) {

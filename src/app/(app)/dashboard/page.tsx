@@ -27,9 +27,10 @@ type Dash = {
   openConvos: number;
   overdueTasks: number;
   leadsWeek: number;
-  todayCost: number;
-  costPerLead: number;
-  margin: number;
+  /** Money figures are only sent to owners and admins. */
+  todayCost?: number;
+  costPerLead?: number;
+  margin?: number;
   pipeline: { key: string; name: string; nameTr: string; count: number }[];
 };
 
@@ -50,9 +51,13 @@ export default function DashboardPage() {
         { label: t(locale, "openConversations"), value: data.openConvos, icon: MessagesSquare, tone: "ea" },
         { label: t(locale, "overdue"), value: data.overdueTasks, icon: AlarmClock, tone: "rose" },
         { label: t(locale, "leadsThisWeek"), value: data.leadsWeek, icon: TrendingUp, tone: "aqua" },
-        { label: t(locale, "todayCost"), value: formatMoney(data.todayCost), icon: Wallet, tone: "ea" },
-        { label: t(locale, "costPerLead"), value: formatMoney(data.costPerLead), icon: Target, tone: "aqua" },
-        { label: t(locale, "margin"), value: formatMoney(data.margin), icon: PiggyBank, tone: "emerald" },
+        ...(data.todayCost === undefined
+          ? []
+          : [
+              { label: t(locale, "todayCost"), value: formatMoney(data.todayCost), icon: Wallet, tone: "ea" },
+              { label: t(locale, "costPerLead"), value: formatMoney(data.costPerLead ?? 0), icon: Target, tone: "aqua" },
+              { label: t(locale, "margin"), value: formatMoney(data.margin ?? 0), icon: PiggyBank, tone: "emerald" },
+            ]),
       ]
     : [];
 

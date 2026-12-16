@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/auth";
+import { leadScope } from "@/lib/lead-access";
 
 export async function GET() {
   try {
     const session = await requireSession();
     const tenantId = session.tenantId;
+    const scope = leadScope(session);
     const weekAgo = new Date(Date.now() - 7 * 86400000);
     const startOfDay = new Date();
     startOfDay.setHours(0, 0, 0, 0);
@@ -23,11 +25,11 @@ export async function GET() {
       prisma.task.count({
         where: { tenantId, status: "open", dueAt: { lt: new Date() } },
       }),
-      prisma.lead.count({ where: { tenantId, createdAt: { gte: weekAgo } } }),
+      prisma.lead.count({ where: { tenantId, ...scope, createdAt: { gte: weekAgo } } }),
       prisma.pipelineStage.findMany({
         where: { tenantId },
         orderBy: { position: "asc" },
-        include: { _count: { select: { leads: true } } },
+        include: { _count: { select: { leads: { where: scope } } } },
       }),
       prisma.usageEvent.aggregate({
         where: { tenantId, occurredAt: { gte: startOfDay } },
@@ -49,10 +51,7 @@ export async function GET() {
       openConvos,
       overdueTasks,
       leadsWeek,
-      todayCost,
-      costPerLead: cpl,
-      margin: wonRevenue - wonCost,
-      wonRevenue,
+      ...(session.role === "AGENT" ? {} : { todayCost, costPerLead: cpl, margin: wonRevenue - wonCost, wonRevenue }),
       pipeline: stages.map((s) => ({
         key: s.key,
         name: s.name,

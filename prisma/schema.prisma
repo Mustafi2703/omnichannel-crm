@@ -367,6 +367,8 @@ model CalendarEvent {
   reminderAt     DateTime?
   /// scheduled | confirmed | completed | cancelled | no_show
   status         String   @default("scheduled")
+  /// incoming_call | outgoing_call | info | other
+  category       String   @default("other")
   /// Free-text agent notes / comments after creation
   comments       String?
   completedAt    DateTime?

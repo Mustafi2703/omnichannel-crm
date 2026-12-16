@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireSession } from "@/lib/auth";
+import { requireRole } from "@/lib/auth";
+import { fromApiError } from "@/lib/api";
 
 export async function GET() {
   try {
-    const session = await requireSession();
+    const session = await requireRole("OWNER", "ADMIN");
     const startOfDay = new Date();
     startOfDay.setHours(0, 0, 0, 0);
     const monthStart = new Date(startOfDay.getFullYear(), startOfDay.getMonth(), 1);
@@ -48,7 +49,7 @@ export async function GET() {
           ? `Daily budget ${budget.warnAtPercent}% reached`
           : null,
     });
-  } catch {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  } catch (error) {
+    return fromApiError(error);
   }
 }

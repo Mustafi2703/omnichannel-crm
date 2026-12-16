@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/auth";
+import { EVENT_CATEGORIES, EVENT_STATUSES } from "@/lib/event-options";
 import { fromApiError, idSchema } from "@/lib/api";
 
 const input = z.object({
@@ -10,7 +11,8 @@ const input = z.object({
   startsAt: z.coerce.date(),
   endsAt: z.coerce.date().nullable().optional(),
   reminderAt: z.coerce.date().nullable().optional(),
-  status: z.enum(["scheduled", "confirmed", "completed", "cancelled", "no_show"]).optional(),
+  status: z.enum(EVENT_STATUSES).optional(),
+  category: z.enum(EVENT_CATEGORIES).optional(),
   comments: z.string().max(8000).nullable().optional(),
   leadId: idSchema.nullable().optional(),
   contactId: idSchema.nullable().optional(),
@@ -35,7 +37,7 @@ export async function GET(req: Request) {
             }
           : {}),
       },
-      include: { lead: true, contact: true, owner: { select: { id: true, name: true } } },
+      include: { contact: true, owner: { select: { id: true, name: true } } },
       orderBy: { startsAt: "asc" },
     });
     return NextResponse.json({ events });
