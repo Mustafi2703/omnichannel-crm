@@ -112,8 +112,12 @@ export default function WidgetSettingsPage() {
                 })
               }
               rows={4}
+              placeholder={"https://hidrotekwater.com.tr\nhttps://www.hidrotekwater.com.tr\nhttps://biohidrogen.com\nhttps://www.biohidrogen.com"}
               className="ea-input mt-1.5 font-mono text-xs"
             />
+            <span className="mt-1 block text-xs font-normal normal-case tracking-normal text-slate-500">
+              Include both hidrotekwater.com.tr addresses, with and without www, plus both biohidrogen.com addresses.
+            </span>
           </label>
           <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-4">
             <button onClick={save} className="ea-btn-primary">
@@ -150,7 +154,7 @@ export default function WidgetSettingsPage() {
               </div>
               <pre className="overflow-x-auto rounded-xl bg-ea-950 p-4 text-xs leading-relaxed text-ea-50">{`<script src="${typeof location !== "undefined" ? location.origin : ""}/widget.js" data-tenant="${slug}" data-key="${settings.widgetPublicKey}" data-api="${typeof location !== "undefined" ? location.origin : ""}"></script>`}</pre>
               <p className="break-words text-xs text-slate-500">
-                Optional: add <code className="rounded bg-ea-50 px-1 py-0.5 text-ea-800">{'data-privacy="https://www.biohidrogen.com/kvkk"'}</code> to show a KVKK notice link above the message box.
+                The script can sit in the page head. It waits until the body exists before drawing the button. Optional: add <code className="rounded bg-ea-50 px-1 py-0.5 text-ea-800">{'data-privacy="https://www.biohidrogen.com/kvkk"'}</code> to show a KVKK notice link above the message box.
               </p>
             </div>
           ) : null}

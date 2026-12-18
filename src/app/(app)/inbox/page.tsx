@@ -47,7 +47,7 @@ type Thread = {
   status: string;
   whatsappWindowOpen?: boolean;
   assignee?: { id: string; name: string } | null;
-  contact: { displayName: string; automationPausedAt?: string | null; leads?: { title: string; stage: { name: string; nameTr: string } }[]; tasks?: { title: string; dueAt?: string | null }[] };
+  contact: { displayName: string; phone?: string | null; automationPausedAt?: string | null; leads?: { title: string; stage: { name: string; nameTr: string } }[]; tasks?: { title: string; dueAt?: string | null }[] };
   attachments?: { id: string; filename: string; contentType: string; sizeBytes: number; storageKey: string }[];
   messages: {
     id: string;
@@ -219,7 +219,10 @@ export default function InboxPage() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2">
-                    <span className="truncate font-semibold text-ea-950">{c.contact.displayName}</span>
+                    <span className="min-w-0">
+                      <span className="block truncate font-semibold text-ea-950">{c.contact.displayName}</span>
+                      {c.contact.phone ? <span className="block truncate text-[11px] font-medium text-slate-500">{c.contact.phone}</span> : null}
+                    </span>
                     <span className={cn("shrink-0 uppercase", c.channelType === "whatsapp" ? "ea-chip bg-emerald-50 text-emerald-700 ring-emerald-600/15" : "ea-chip")}>
                       {c.channelType}
                     </span>
@@ -246,6 +249,7 @@ export default function InboxPage() {
                   </span>
                   <div className="min-w-0">
                     <div className="truncate font-bold text-ea-950">{thread.contact.displayName}</div>
+                    {thread.contact.phone ? <div className="truncate text-xs font-medium text-slate-500">{thread.contact.phone}</div> : null}
                     <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
                       <span className="ea-chip uppercase">{thread.channelType}</span>
                       <span className="inline-flex items-center gap-1 rounded-full bg-aqua-50 px-2 py-0.5 text-[11px] font-semibold text-aqua-700"><Bot className="h-3 w-3" />AI: {thread.aiMode}</span>

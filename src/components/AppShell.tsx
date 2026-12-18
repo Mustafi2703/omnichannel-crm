@@ -17,6 +17,7 @@ import {
   Workflow,
   Send,
   Settings2,
+  UserCog,
   LogOut,
   Languages,
   Menu,
@@ -42,6 +43,7 @@ const nav = [
   { href: "/costs", key: "costs" as const, icon: Wallet },
   { href: "/knowledge", key: "knowledge" as const, icon: BookOpen },
   { href: "/widget-demo", key: "widgetDemo" as const, icon: MessageSquare },
+  { href: "/users", key: "users" as const, icon: UserCog },
 ];
 
 /** Pages agents have no permission for: hidden from their menu, and opening one sends them to the dashboard. */
@@ -57,6 +59,7 @@ const routeData: Record<string, string[]> = {
   "/knowledge": ["/api/knowledge"],
   "/operations": ["/api/admin/operations"],
   "/widget-settings": ["/api/admin/widget"],
+  "/users": ["/api/admin/users"],
 };
 
 export function AppShell({
@@ -64,14 +67,14 @@ export function AppShell({
   locale,
   onLocale,
   userName,
-  role,
+  role = "AGENT",
   mustChangePassword = false,
 }: {
   children: React.ReactNode;
   locale: Locale;
   onLocale: (l: Locale) => void;
   userName?: string;
-  role?: string;
+  role?: "OWNER" | "ADMIN" | "AGENT";
   mustChangePassword?: boolean;
 }) {
   const pathname = usePathname();
@@ -121,7 +124,7 @@ export function AppShell({
   const groups = [
     { label: locale === "tr" ? "Günlük iş" : "Daily work", hrefs: ["/dashboard", "/inbox", "/contacts", "/leads", "/tasks", "/events"] },
     { label: locale === "tr" ? "Büyüme" : "Growth", hrefs: ["/automations", "/campaigns", "/knowledge"] },
-    { label: locale === "tr" ? "Kurulum" : "Setup", hrefs: ["/widget-settings", "/operations", "/costs", "/widget-demo"] },
+    { label: locale === "tr" ? "Kurulum" : "Setup", hrefs: ["/widget-settings", "/operations", "/costs", "/widget-demo", "/users"] },
   ]
     .map((group) => ({ ...group, hrefs: group.hrefs.filter((href) => !isAgent || !ADMIN_PAGES.includes(href)) }))
     .filter((group) => group.hrefs.length);

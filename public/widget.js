@@ -81,8 +81,17 @@
 .omni-privacy{flex:1 1 100%;color:#64748b;font-size:11px;line-height:1.4}
 .omni-privacy a{color:inherit;text-decoration:underline}
 @media (max-width:480px){.omni-panel{right:8px;left:8px;width:auto;bottom:70px}}`;
-  document.head.append(style);
-  document.body.append(root);
+  const attach = () => {
+    if (!document.body) {
+      document.addEventListener("DOMContentLoaded", attach, { once: true });
+      return;
+    }
+    if (root.isConnected) return;
+    (document.head || document.documentElement).append(style);
+    document.body.append(root);
+  };
+  if (document.body) attach();
+  else document.addEventListener("DOMContentLoaded", attach, { once: true });
 
   const toggle = root.querySelector(".omni-toggle");
   const badge = root.querySelector(".omni-badge");
@@ -161,7 +170,12 @@
     .then((data) => {
       const settings = data?.tenant?.settings || {};
       if (settings.brandColor) root.style.setProperty("--omni-brand", settings.brandColor);
-      titleEl.textContent = data?.tenant?.name || "Support";
+      const stripped = String(settings.chatTitle || data?.tenant?.name || "")
+        .replace(/\bstaging\b/gi, " ")
+        .replace(/[-–—|/]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      titleEl.textContent = stripped || "EA Global Water";
       subtitleEl.textContent = navigator.language.startsWith("tr")
         ? "Mesai saatlerinde yanıtlanır"
         : "We typically reply during business hours";

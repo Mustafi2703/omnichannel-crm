@@ -8,20 +8,25 @@ const LocaleCtx = createContext<{ locale: Locale; setLocale: (l: Locale) => void
   locale: "tr",
   setLocale: () => {},
 });
+const UserCtx = createContext<{ role: "OWNER" | "ADMIN" | "AGENT" }>({ role: "AGENT" });
 
 export function useLocale() {
   return useContext(LocaleCtx);
 }
 
+export function useCurrentUser() {
+  return useContext(UserCtx);
+}
+
 export function ClientProviders({
   children,
   userName,
-  role,
+  role = "AGENT",
   mustChangePassword = false,
 }: {
   children: React.ReactNode;
   userName?: string;
-  role?: string;
+  role?: "OWNER" | "ADMIN" | "AGENT";
   mustChangePassword?: boolean;
 }) {
   const [locale, setLocale] = useState<Locale>("tr");
@@ -35,9 +40,11 @@ export function ClientProviders({
   }
   return (
     <LocaleCtx.Provider value={{ locale, setLocale: change }}>
-      <AppShell locale={locale} onLocale={change} userName={userName} role={role} mustChangePassword={mustChangePassword}>
-        {children}
-      </AppShell>
+      <UserCtx.Provider value={{ role }}>
+        <AppShell locale={locale} onLocale={change} userName={userName} role={role} mustChangePassword={mustChangePassword}>
+          {children}
+        </AppShell>
+      </UserCtx.Provider>
     </LocaleCtx.Provider>
   );
 }

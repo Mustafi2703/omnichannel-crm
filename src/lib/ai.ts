@@ -155,9 +155,17 @@ export function applyReplySafety(params: { message: string; locale: "tr" | "en";
       ? " Kurulum, güncel onaylı satış politikası kapsamında 81 ilde ücretsiz olarak sunulur; yetkili ekip uygulamayı teyit eder."
       : " Installation availability is confirmed by the authorised team under the current approved sales policy.";
   }
+  const handoff = safety.forceHandoff ? true : safety.suppressHandoff ? false : params.handoff;
+  if (handoff && !/danışman|adviser|aktarıyorum|connecting you|bağlıyorum|temsilci/i.test(reply)) {
+    reply = `${reply.trim()} ${
+      params.locale === "tr"
+        ? "Sizi müşteri danışmanımıza aktarıyorum. Kısa süre içinde dönüş yapacağız."
+        : "I am connecting you with a customer adviser. We will get back to you shortly."
+    }`.trim();
+  }
   return {
     reply: stripMarkdown(reply),
-    handoff: safety.forceHandoff ? true : safety.suppressHandoff ? false : params.handoff,
+    handoff,
     optOut: false,
   };
 }

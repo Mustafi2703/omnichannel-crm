@@ -25,7 +25,16 @@ export async function GET(req: Request) {
         ...(filters.status ? { status: filters.status } : {}),
         ...(filters.channel ? { channelType: filters.channel } : {}),
         ...(filters.assigneeId === "unassigned" ? { assigneeId: null } : filters.assigneeId ? { assigneeId: filters.assigneeId } : {}),
-        ...(filters.q ? { contact: { displayName: { contains: filters.q, mode: "insensitive" } } } : {}),
+        ...(filters.q
+          ? {
+              contact: {
+                OR: [
+                  { displayName: { contains: filters.q, mode: "insensitive" } },
+                  { phone: { contains: filters.q, mode: "insensitive" } },
+                ],
+              },
+            }
+          : {}),
       },
       orderBy: { lastMessageAt: "desc" },
       include: {
