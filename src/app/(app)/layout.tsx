@@ -8,7 +8,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!session) redirect("/login");
   const user = await prisma.user.findFirst({
     where: { id: session.id, tenantId: session.tenantId, isActive: true },
-    select: { name: true, mustChangePassword: true, passwordChangedAt: true },
+    select: { name: true, role: true, mustChangePassword: true, passwordChangedAt: true },
   });
   if (!user) redirect("/login");
   const issuedAtMs = await getSessionIssuedAtMs();
@@ -18,7 +18,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     redirect("/login");
   }
   return (
-    <ClientProviders userName={user.name} mustChangePassword={user.mustChangePassword}>
+    <ClientProviders userName={user.name} role={user.role} mustChangePassword={user.mustChangePassword}>
       {children}
     </ClientProviders>
   );

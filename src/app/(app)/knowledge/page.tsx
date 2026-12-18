@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { BookOpen, FileText, RefreshCw, Sparkles, Trash2, Upload } from "lucide-react";
+import { BookOpen, ChevronDown, FileText, RefreshCw, Sparkles, Trash2, Upload } from "lucide-react";
 import { useLocale } from "@/components/ClientProviders";
 import { EmptyState, PageHeader } from "@/components/PageHeader";
 import { t } from "@/lib/i18n";
@@ -34,6 +34,7 @@ export default function KnowledgePage() {
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
   const load = useCallback(async () => {
     const response = await fetch("/api/knowledge");
@@ -247,7 +248,19 @@ export default function KnowledgePage() {
                 )}
               </div>
               {doc.errorMessage && <p className="mt-3 break-words rounded-lg bg-rose-50 p-2 text-sm text-rose-700">{doc.errorMessage}</p>}
-              <p className="mt-3 line-clamp-3 whitespace-pre-wrap break-words text-sm text-slate-600">{doc.content}</p>
+              <p id={`doc-${doc.id}`} className={`mt-3 whitespace-pre-wrap break-words text-sm text-slate-600 ${expanded[doc.id] ? "" : "line-clamp-3"}`}>{doc.content}</p>
+              {isLong(doc.content) && (
+                <button
+                  type="button"
+                  aria-expanded={Boolean(expanded[doc.id])}
+                  aria-controls={`doc-${doc.id}`}
+                  onClick={() => setExpanded((prev) => ({ ...prev, [doc.id]: !prev[doc.id] }))}
+                  className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-ea-700 hover:text-ea-900"
+                >
+                  <ChevronDown className={`h-3.5 w-3.5 transition ${expanded[doc.id] ? "rotate-180" : ""}`} />
+                  {expanded[doc.id] ? (locale === "tr" ? "Daralt" : "Show less") : locale === "tr" ? "Tümünü göster" : "Show all"}
+                </button>
+              )}
             </article>
           ))}
           {!visible.length && (
@@ -262,6 +275,11 @@ export default function KnowledgePage() {
       </div>
     </div>
   );
+}
+
+/** ponytail: guesses whether three lines cut the text off; measure the element if a short entry ever hides text. */
+function isLong(content: string) {
+  return content.length > 120 || content.split("\n").length > 3;
 }
 
 function filterPillClass(active: boolean) {

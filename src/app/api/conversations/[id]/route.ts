@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/auth";
+import { leadScope, moveToAssignedStage } from "@/lib/lead-access";
 import { generateBotReply, logAiUsage } from "@/lib/ai";
 import { sendAisensyTemplate, sendAisensyText, logWhatsappUsage } from "@/lib/aisensy";
 import { isMetaChannel, sendMetaReply } from "@/lib/meta";
@@ -19,7 +20,7 @@ export async function GET(_req: Request, ctx: Ctx) {
     const conversation = await prisma.conversation.findFirst({
       where: { id, tenantId: session.tenantId },
       include: {
-        contact: { include: { leads: { include: { stage: true }, take: 3, orderBy: { updatedAt: "desc" } }, tasks: { where: { status: "open" }, take: 5, orderBy: { dueAt: "asc" } } } },
+        contact: { include: { leads: { where: leadScope(session), include: { stage: true }, take: 3, orderBy: { updatedAt: "desc" } }, tasks: { where: { status: "open" }, take: 5, orderBy: { dueAt: "asc" } } } },
         messages: { orderBy: { createdAt: "asc" } },
         assignee: { select: { id: true, name: true } },
         attachments: { orderBy: { createdAt: "desc" }, take: 20 },
@@ -189,6 +190,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
           where: { tenantId: session.tenantId, contactId: current.contactId, stage: { is: { isLost: false, isWon: false } } },
           data: { ownerUserId: assigneeId || null },
         });
+        if (assigneeId) await moveToAssignedStage(tx, session.tenantId, { contactId: current.contactId });
       }
     });
     if (assigneeId && assigneeId !== session.id) await notify({ tenantId: session.tenantId, userId: assigneeId, type: "conversation_assigned", title: "New conversation assigned", body: `Conversation ${id} was assigned to you.` });

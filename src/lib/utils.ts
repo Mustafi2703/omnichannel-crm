@@ -34,3 +34,10 @@ export function formatDate(d: Date | string | null | undefined, locale: string =
     timeZone: "Europe/Istanbul",
   }).format(new Date(d));
 }
+
+/** ISO date to the value a datetime-local input expects, in the browser's own time zone. */
+export function toDateTimeInput(d: Date | string | null | undefined) {
+  if (!d) return "";
+  const date = new Date(d);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}

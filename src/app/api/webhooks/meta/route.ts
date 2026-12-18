@@ -125,6 +125,7 @@ async function saveMetaLead(tenantId: string, event: MetaLeadEvent) {
     data: {
       tenantId,
       contactId: contact.id,
+      ownerUserId: contact.ownerUserId,
       stageId: stage.id,
       title: `${name} — Meta form`,
       source,

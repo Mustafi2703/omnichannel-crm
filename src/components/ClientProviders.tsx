@@ -16,10 +16,12 @@ export function useLocale() {
 export function ClientProviders({
   children,
   userName,
+  role,
   mustChangePassword = false,
 }: {
   children: React.ReactNode;
   userName?: string;
+  role?: string;
   mustChangePassword?: boolean;
 }) {
   const [locale, setLocale] = useState<Locale>("tr");
@@ -33,7 +35,7 @@ export function ClientProviders({
   }
   return (
     <LocaleCtx.Provider value={{ locale, setLocale: change }}>
-      <AppShell locale={locale} onLocale={change} userName={userName} mustChangePassword={mustChangePassword}>
+      <AppShell locale={locale} onLocale={change} userName={userName} role={role} mustChangePassword={mustChangePassword}>
         {children}
       </AppShell>
     </LocaleCtx.Provider>

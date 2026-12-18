@@ -44,10 +44,13 @@ const nav = [
   { href: "/widget-demo", key: "widgetDemo" as const, icon: MessageSquare },
 ];
 
+/** Pages agents have no permission for: hidden from their menu, and opening one sends them to the dashboard. */
+const ADMIN_PAGES = ["/automations", "/campaigns", "/widget-settings", "/operations", "/costs", "/widget-demo", "/users"];
+
 const routeData: Record<string, string[]> = {
   "/dashboard": ["/api/dashboard"],
   "/contacts": ["/api/contacts"],
-  "/leads": ["/api/leads?q="],
+  "/leads": ["/api/leads?pageSize=100&q="],
   "/tasks": ["/api/tasks"],
   "/events": ["/api/events"],
   "/costs": ["/api/costs"],
@@ -61,12 +64,14 @@ export function AppShell({
   locale,
   onLocale,
   userName,
+  role,
   mustChangePassword = false,
 }: {
   children: React.ReactNode;
   locale: Locale;
   onLocale: (l: Locale) => void;
   userName?: string;
+  role?: string;
   mustChangePassword?: boolean;
 }) {
   const pathname = usePathname();
@@ -76,6 +81,8 @@ export function AppShell({
   const [openNotifications, setOpenNotifications] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const lockedOut = mustChangePassword && !pathname.startsWith("/account");
+  const isAgent = role === "AGENT";
+  const forbidden = isAgent && ADMIN_PAGES.some((page) => pathname === page || pathname.startsWith(`${page}/`));
   async function loadNotifications() { const response = await fetch("/api/notifications"); const data = await response.json(); const rows = data.notifications || []; setNotifications(rows); setUnread(rows.filter((item: { readAt?: string | null }) => !item.readAt).length); }
   useEffect(() => {
     if (mustChangePassword) return;
@@ -86,7 +93,8 @@ export function AppShell({
   }, [mustChangePassword]);
   useEffect(() => {
     if (lockedOut) router.replace("/account");
-  }, [lockedOut, router]);
+    else if (forbidden) router.replace("/dashboard");
+  }, [lockedOut, forbidden, router]);
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
@@ -95,12 +103,13 @@ export function AppShell({
     if (mustChangePassword) return;
     const timer = window.setTimeout(() => {
       nav.forEach((item) => {
+        if (isAgent && ADMIN_PAGES.includes(item.href)) return;
         router.prefetch(item.href);
         routeData[item.href]?.forEach(prefetchClientJson);
       });
     }, 800);
     return () => window.clearTimeout(timer);
-  }, [router, mustChangePassword]);
+  }, [router, mustChangePassword, isAgent]);
 
   async function logout() {
     clearClientJsonCache();
@@ -113,7 +122,9 @@ export function AppShell({
     { label: locale === "tr" ? "Günlük iş" : "Daily work", hrefs: ["/dashboard", "/inbox", "/contacts", "/leads", "/tasks", "/events"] },
     { label: locale === "tr" ? "Büyüme" : "Growth", hrefs: ["/automations", "/campaigns", "/knowledge"] },
     { label: locale === "tr" ? "Kurulum" : "Setup", hrefs: ["/widget-settings", "/operations", "/costs", "/widget-demo"] },
-  ];
+  ]
+    .map((group) => ({ ...group, hrefs: group.hrefs.filter((href) => !isAgent || !ADMIN_PAGES.includes(href)) }))
+    .filter((group) => group.hrefs.length);
 
   function Brand() {
     return (
@@ -272,7 +283,7 @@ export function AppShell({
               </div>
             )}
           </header>
-          <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col p-4 md:px-8 md:py-7">{lockedOut ? null : children}</div>
+          <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col p-4 md:px-8 md:py-7">{lockedOut || forbidden ? null : children}</div>
         </main>
       </div>
     </div>

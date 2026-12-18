@@ -269,6 +269,7 @@ export async function POST(req: Request) {
             data: {
               tenantId: tenant.id,
               contactId: contact.id,
+              ownerUserId: contact.ownerUserId,
               stageId: stage.id,
               title: `${contact.displayName} — web`,
               source: contact.source,

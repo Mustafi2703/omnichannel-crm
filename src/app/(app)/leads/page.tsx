@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Kanban, Plus, Search, Table2, Target, User, X } from "lucide-react";
 import { useLocale } from "@/components/ClientProviders";
+import { LeadModal } from "@/components/LeadModal";
 import { PageHeader } from "@/components/PageHeader";
 import { t } from "@/lib/i18n";
 import { formatLeadMoney, formatDate } from "@/lib/utils";
@@ -47,10 +48,11 @@ export default function LeadsPage() {
   const [newTitle, setNewTitle] = useState("");
   const [newContactName, setNewContactName] = useState("");
   const [creating, setCreating] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
 
   const load = useCallback(async (query = "") => {
     const data = await getClientJson<{ leads?: LeadRow[]; stages?: Stage[] }>(
-      `/api/leads?q=${encodeURIComponent(query)}`,
+      `/api/leads?pageSize=100&q=${encodeURIComponent(query)}`,
     );
     setLeads(data.leads || []);
     setStages(
@@ -218,6 +220,24 @@ export default function LeadsPage() {
 
       {error ? <p className="rounded-xl border border-red-100 bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
 
+      {openId ? (
+        <LeadModal
+          key={openId}
+          leadId={openId}
+          stages={stages}
+          pageError={error}
+          onMoveStage={moveStage}
+          onClose={() => {
+            setOpenId(null);
+            setError("");
+          }}
+          onChanged={() => {
+            invalidateClientJson("/api/leads");
+            void load(q);
+          }}
+        />
+      ) : null}
+
       {newOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-ea-950/40 p-4 backdrop-blur-sm">
           <div className="ea-card max-h-[90dvh] w-full max-w-md overflow-y-auto p-6 shadow-2xl">
@@ -305,9 +325,10 @@ export default function LeadsPage() {
                         draggable
                         onDragStart={() => setDraggingId(lead.id)}
                         onDragEnd={() => setDraggingId(null)}
+                        onClick={() => setOpenId(lead.id)}
                         className={`cursor-grab rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition hover:border-ea-300 hover:shadow-md hover:ring-2 hover:ring-ea-500/10 active:cursor-grabbing ${draggingId === lead.id ? "opacity-60" : ""}`}
                       >
-                        <div className="break-words font-bold text-ea-950">{lead.title}</div>
+                        <button type="button" className="break-words text-left font-bold text-ea-950 hover:text-ea-600">{lead.title}</button>
                         <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
                           <User className="h-3 w-3 shrink-0" />
                           <span className="truncate">{lead.contact?.displayName || "—"}</span>
@@ -346,7 +367,7 @@ export default function LeadsPage() {
               {leads.map((l) => (
                 <tr key={l.id}>
                   <td>
-                    <div className="font-semibold text-ea-950">{l.title}</div>
+                    <button type="button" onClick={() => setOpenId(l.id)} className="text-left font-semibold text-ea-950 hover:text-ea-600">{l.title}</button>
                     <div className="text-xs text-slate-500">{l.contact?.displayName}</div>
                   </td>
                   <td className="capitalize text-slate-600">{l.source}</td>
